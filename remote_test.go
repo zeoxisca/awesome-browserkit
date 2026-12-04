@@ -36,3 +36,20 @@ func TestResolveCDPAddressCancellation(t *testing.T) {
 		t.Fatal("expected timeout")
 	}
 }
+
+func TestResolveCDPAddressHostedWebSocket(t *testing.T) {
+	ctx := context.Background()
+	const hosted = "wss://chrome.example.com/connect/fixture?token=fixture%2Bvalue"
+	got, err := resolveCDPAddress(ctx, hosted)
+	if err != nil || got != hosted {
+		t.Fatalf("resolve hosted WebSocket = %q, %v", got, err)
+	}
+	for _, address := range []string{
+		"wss://chrome.example.com/devtools/page/fixture",
+		"ws://localhost:9222/connect/fixture",
+	} {
+		if _, err := resolveCDPAddress(ctx, address); err == nil {
+			t.Errorf("unexpectedly accepted %q", address)
+		}
+	}
+}

@@ -33,6 +33,33 @@ if err != nil { return err }
 
 `Proxy` 沿用 Chromium 代理地址语法；HTTP/HTTPS 认证代理可在 URL 中填写凭据，凭据从 launcher 参数中剥离，只回应匹配代理的 CDP Proxy challenge。Chromium 不支持的 SOCKS 代理认证会明确拒绝。`ProxyBypassList` 为空时保留 Chromium 的绕过规则，`<-loopback>` 使环回目标也经过代理。`IgnoreCertificateErrors` 默认 `false`，启用时仅为本地 Chromium 设置 `ignore-certificate-errors`；不管理 CA 或签发站点证书。远程 CDP 浏览器的代理、凭据与启动参数由远端宿主管理，本配置仅应用于本地启动的浏览器。
 
+## 连接托管浏览器
+
+让宿主从密钥配置注入 `BROWSER_CDP_URL`，其值为完整的浏览器级 `wss://` 地址。
+下面的示例读取已有 Tab 的标题。调用 `Manager.Close` 会断开 SDK 连接，托管浏览器仍由服务商管理。
+
+```go
+func readHostedTabTitle(ctx context.Context) (string, error) {
+    endpoint := os.Getenv("BROWSER_CDP_URL")
+    if endpoint == "" {
+        return "", errors.New("未设置 BROWSER_CDP_URL")
+    }
+    manager, err := browserkit.NewManager(browserkit.Config{
+        Session: browserkit.SessionConfig{RemoteAddress: endpoint},
+    })
+    if err != nil {
+        return "", errors.New("无法初始化托管浏览器连接")
+    }
+    defer manager.Close(context.Background())
+
+    tab, err := manager.Attach(ctx, browserkit.AttachRequest{})
+    if err != nil {
+        return "", errors.New("无法读取托管浏览器的已有 Tab")
+    }
+    return tab.Title, nil
+}
+```
+
 ## 选择与上传
 
 从最新快照中取得目标元素的 `ref`，始终一起传递该快照的 `revision` 与 `page_id`。

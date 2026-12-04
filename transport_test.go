@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -11,7 +14,28 @@ import (
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/cdp"
 	"github.com/go-rod/rod/lib/proto"
+	"nhooyr.io/websocket"
 )
+
+func TestStartCDPClientWithStrictWebSocketHandshake(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		socket, err := websocket.Accept(w, r, nil)
+		if err == nil {
+			defer socket.CloseNow()
+			_, _, _ = socket.Read(r.Context())
+		}
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	endpoint := "ws" + strings.TrimPrefix(server.URL, "http") + "/connect/fixture"
+	_, transport, err := startCDPClient(ctx, endpoint, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer transport.Close()
+}
 
 type blockingWebSocket struct {
 	closed chan struct{}

@@ -18,7 +18,13 @@ func resolveCDPAddress(ctx context.Context, address string) (string, error) {
 		return "", errors.New("CDP 地址无效，需要 HTTP 调试地址或 browser WebSocket")
 	}
 	switch u.Scheme {
-	case "ws", "wss":
+	case "wss":
+		// 托管服务可能通过网关提供浏览器端点，路径不一定由 Chrome 生成。
+		if strings.HasPrefix(u.Path, "/devtools/page/") {
+			return "", errors.New("需要 browser WebSocket，不能使用页面 WebSocket")
+		}
+		return u.String(), nil
+	case "ws":
 		if !strings.HasPrefix(u.Path, "/devtools/browser/") {
 			return "", errors.New("需要 /devtools/browser/ WebSocket，不能使用页面 WebSocket")
 		}

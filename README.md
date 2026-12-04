@@ -141,6 +141,10 @@ By default, the client attaches to the focused tab, falling back to the only vis
 If multiple windows make the target ambiguous, focus the target page and try again.
 Exiting the client disconnects without closing the browser or its tabs.
 
+For hosted Chrome, use the provider's full browser-level `wss://` URL, including its path and query string.
+For example, see [how to create a browser CDP link in Cloudbrowser](https://cloudbrowser.tv/docs/connections).
+If the URL contains credentials, read it from a secret in the [Go SDK attachment example](docs/host-sdk.md#连接托管浏览器) to keep it out of command-line arguments.
+
 ### Launch an isolated browser
 
 ```sh
