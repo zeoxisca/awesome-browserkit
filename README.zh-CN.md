@@ -139,6 +139,10 @@ browserkit --mode attach --remote 'http://127.0.0.1:9222'
 多个窗口导致目标不明确时，切回目标页并保持浏览器焦点后重试。
 退出 client 会断开连接，保留浏览器和 Tab。
 
+连接托管 Chrome 时，请使用服务商提供的完整浏览器级 `wss://` URL，保留原始路径和查询参数。
+例如，可以按 [Cloudbrowser 的连接文档](https://cloudbrowser.tv/docs/connections) 创建浏览器 CDP 链接。
+地址包含凭据时，使用 [Go SDK 接管示例](docs/host-sdk.md#连接托管浏览器) 从密钥配置读取，避免把凭据放入命令行参数。
+
 ### 启动独立浏览器
 
 ```sh

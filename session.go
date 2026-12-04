@@ -225,7 +225,7 @@ func NewSession(ctx context.Context, config SessionConfig) (result Session, err 
 		var remoteURL string
 		remoteURL, err = resolveCDPAddress(startupCtx, address)
 		if err == nil {
-			client, transport, err = startCDPClient(startupCtx, remoteURL, nil, config.OperationTimeout)
+			client, transport, err = startCDPClient(startupCtx, remoteURL, config.OperationTimeout)
 		}
 	} else {
 		if address == "" {
@@ -275,7 +275,7 @@ func NewSession(ctx context.Context, config SessionConfig) (result Session, err 
 		controlURL, launchErr := launch.Launch()
 		err = launchErr
 		if err == nil {
-			client, transport, err = startCDPClient(startupCtx, controlURL, nil, config.OperationTimeout)
+			client, transport, err = startCDPClient(startupCtx, controlURL, config.OperationTimeout)
 		}
 		ownsLauncher = true
 	}

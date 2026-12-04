@@ -2,6 +2,8 @@ package browserkit
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"sync"
@@ -46,7 +48,13 @@ type boundedWebSocket struct {
 	once    sync.Once
 }
 
-func startCDPClient(ctx context.Context, address string, header http.Header, operationTimeout time.Duration) (*cdp.Client, *boundedWebSocket, error) {
+func startCDPClient(ctx context.Context, address string, operationTimeout time.Duration) (*cdp.Client, *boundedWebSocket, error) {
+	// Rod 的默认 key 无法通过严格的 WebSocket 握手校验。
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return nil, nil, err
+	}
+	header := http.Header{"Sec-WebSocket-Key": {base64.StdEncoding.EncodeToString(nonce[:])}}
 	socket := &cdp.WebSocket{}
 	if err := socket.Connect(ctx, address, header); err != nil {
 		return nil, nil, err
