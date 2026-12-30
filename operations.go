@@ -597,6 +597,9 @@ func (manager *Manager) Wait(ctx context.Context, request WaitRequest) (WaitResp
 	if err != nil {
 		return WaitResponse{}, err
 	}
+	if pendingPageDialog(currentPage.page) != nil {
+		return WaitResponse{}, newError("dialog_open", "页面存在待处理弹窗", "调用 browserSnapshot 获取 dialog id，再使用 browserHandleDialog", true)
+	}
 	if request.Condition == "" {
 		return WaitResponse{}, errors.New("browserWait 需要 condition")
 	}
@@ -731,6 +734,9 @@ func (manager *Manager) Evaluate(ctx context.Context, request EvaluateRequest) (
 	if err != nil {
 		return EvaluateResponse{}, err
 	}
+	if pendingPageDialog(currentPage.page) != nil {
+		return EvaluateResponse{}, newError("dialog_open", "页面存在待处理弹窗", "调用 browserSnapshot 获取 dialog id，再使用 browserHandleDialog", true)
+	}
 	awaitPromise := true
 	if request.AwaitPromise != nil {
 		awaitPromise = *request.AwaitPromise
@@ -787,9 +793,12 @@ func (manager *Manager) Screenshot(ctx context.Context, request ScreenshotReques
 		}
 		screenshot.Format = "png"
 	}
-	path, err := manager.screenshotPath(current.id, currentPage.id, manager.sequence.Add(1))
-	if err != nil {
-		return ScreenshotResponse{}, err
+	var path string
+	if !manager.config.DisableScreenshotFile {
+		path, err = manager.screenshotPath(current.id, currentPage.id, manager.sequence.Add(1))
+		if err != nil {
+			return ScreenshotResponse{}, err
+		}
 	}
 	size := screenshotDimensions(screenshot.Data)
 	width := size.Width
@@ -814,8 +823,10 @@ func (manager *Manager) Screenshot(ctx context.Context, request ScreenshotReques
 		}
 		screenshot.Data = annotated
 	}
-	if err := os.WriteFile(path, screenshot.Data, 0o600); err != nil {
-		return ScreenshotResponse{}, err
+	if path != "" {
+		if err := os.WriteFile(path, screenshot.Data, 0o600); err != nil {
+			return ScreenshotResponse{}, err
+		}
 	}
 	size = screenshotDimensions(screenshot.Data)
 	width = size.Width
